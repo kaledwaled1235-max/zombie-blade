@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Water Gun Russian Roulette</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Comic Sans MS', cursive, sans-serif;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(to bottom, #6ab7ff, #1e88e5);
+            overflow: hidden;
+        }
+
+        .container {
+            text-align: center;
+            position: relative;
+            padding: 20px;
+        }
+
+        h1 {
+            color: #fff;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+            margin-bottom: 20px;
+            font-size: 2.5rem;
+        }
+
+        .game-info {
+            background-color: rgba(255, 255, 255, 0.9);
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .shots {
+            font-size: 1.2rem;
+            color: #1565c0;
+            margin-bottom: 10px;
+        }
+
+        .message {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #e53935;
+            min-height: 40px;
+            margin: 10px 0;
+        }
+
+        .gun-container {
+            position: relative;
+            width: 300px;
+            height: 300px;
+            margin: 0 auto;
+        }
+
+        .water-gun {
+            position: relative;
+            width: 200px;
+            height: 180px;
+            margin: 0 auto;
+        }
+
+        .gun-body {
+            position: absolute;
+            width: 160px;
+            height: 60px;
+            background: linear-gradient(to right, #f44336, #e53935);
+            border-radius: 10px 30px 20px 10px;
+            top: 70px;
+            left: 40px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .gun-grip {
+            position: absolute;
+            width: 40px;
+            height: 80px;
+            background: linear-gradient(to right, #f44336, #e53935);
+            border-radius: 0 0 10px 10px;
+            top: 130px;
+            left: 60px;
+        }
+
+        .gun-barrel {
+            position: absolute;
+            width: 120px;
+            height: 20px;
+            background: linear-gradient(to right, #f44336, #e53935);
+            border-radius: 10px 0 0 10px;
+            top: 80px;
+            left: 200px;
+        }
+
+        .gun-trigger {
+            position: absolute;
+            width: 20px;
+            height: 30px;
+            background: #ff9800;
+            border-radius: 5px;
+            top: 120px;
+            left: 180px;
+            cursor: pointer;
+            transform-origin: top center;
+            transition: transform 0.1s;
+            z-index: 10;
+        }
+
+        .gun-trigger:hover {
+            transform: rotate(-5deg);
+        }
+
+        .gun-trigger:active {
+            transform: rotate(-10deg);
+        }
+
+        .water-tank {
+            position: absolute;
+            width: 80px;
+            height: 100px;
+            background: rgba(33, 150, 243, 0.6);
+            border: 5px solid #1976d2;
+            border-radius: 10px;
+            top: 50px;
+            left: 10px;
+            overflow: hidden;
+        }
+
+        .water-fill {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: linear-gradient(to top, #2196f3, #64b5f6);
+            transition: height 0.5s;
+        }
+
+        .water {
+            height: 80%;
+        }
+
+        .splash {
+            position: absolute;
+            width: 300px;
+            height: 300px;
+            top: 0;
+            left: 0;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 20;
+        }
+
+        .water-drop {
+            position: absolute;
+            background: #29b6f6;
+            border-radius: 50%;
+            opacity: 0.7;
+        }
+
+        .controls {
+            margin-top: 30px;
+        }
+
+        button {
+            padding: 12px 25px;
+            font-size: 1.2rem;
+            background: #4caf50;
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s;
+        }
+
+        button:hover {
+            background: #43a047;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        button:active {
+            transform: translateY(0);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        button:disabled {
+            background: #cccccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* Animations */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0) rotate(0); }
+            20% { transform: translateX(-5px) rotate(-2deg); }
+            40% { transform: translateX(5px) rotate(2deg); }
+            60% { transform: translateX(-5px) rotate(-2deg); }
+            80% { transform: translateX(5px) rotate(2deg); }
+        }
+
+        .shake {
+            animation: shake 0.5s ease;
+        }
+
+        @keyframes splash {
+            0% { opacity: 0; transform: scale(0.5); }
+            50% { opacity: 1; transform: scale(1.2); }
+            100% { opacity: 0; transform: scale(1.5); }
+        }
+
+        .splash-animation {
+            animation: splash 1s ease-out forwards;
+        }
+
+        @keyframes waterSpray {
+            0% { opacity: 0; transform: translateX(0) translateY(0) scale(0.3); }
+            50% { opacity: 0.8; }
+            100% { opacity: 0; transform: translateX(var(--tx)) translateY(var(--ty)) scale(1); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>💦 Water Gun Russian Roulette 💦</h1>
+        
+        <div class="game-info">
+            <div class="shots">Shots fired: <span id="shot-count">0</span>/6</div>
+            <div class="message" id="message">Take your shot!</div>
+        </div>
+        
+        <div class="gun-container">
+            <div class="water-gun" id="water-gun">
+                <div class="water-tank">
+                    <div class="water-fill" id="water-fill">
+                        <div class="water"></div>
+                    </div>
+                </div>
+                <div class="gun-body"></div>
+                <div class="gun-grip"></div>
+                <div class="gun-barrel"></div>
+                <div class="gun-trigger" id="trigger"></div>
+                <div class="splash" id="splash"></div>
+            </div>
+        </div>
+        
+        <div class="controls">
+            <button id="reset-btn">Reset Game</button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const trigger = document.getElementById('trigger');
+            const waterGun = document.getElementById('water-gun');
+            const splash = document.getElementById('splash');
+            const message = document.getElementById('message');
+            const shotCountElement = document.getElementById('shot-count');
+            const resetBtn = document.getElementById('reset-btn');
+            const waterFill = document.getElementById('water-fill');
+            
+            let shotCount = 0;
+            let waterShotIndex = -1;
+            let gameOver = false;
+            
+            // Initialize game
+            initGame();
+            
+            // Trigger click event
+            trigger.addEventListener('click', function() {
+                if (gameOver) return;
+                
+                // Shake animation
+                waterGun.classList.add('shake');
+                setTimeout(() => {
+                    waterGun.classList.remove('shake');
+                }, 500);
+                
+                // Determine if this shot has water
+                const isWaterShot = shotCount === waterShotIndex;
+                
+                // Update shot count
+                shotCount++;
+                shotCountElement.textContent = shotCount;
+                
+                // Update water level in tank
+                waterFill.style.height = `${100 - (shotCount * (100/6))}%`;
+                
+                // Check if player gets wet
+                if (isWaterShot) {
+                    // Show water splash
+                    showSplash();
+                    message.textContent = "💦 You got wet! 💦";
+                    message.style.color = "#2196f3";
+                    gameOver = true;
+                } else {
+                    if (shotCount === 6) {
+                        message.textContent = "😅 Phew! You survived!";
+                        message.style.color = "#4caf50";
+                        gameOver = true;
+                    } else {
+                        message.textContent = "😊 Safe! Try again...";
+                        setTimeout(() => {
+                            message.textContent = "Take your shot!";
+                            message.style.color = "#e53935";
+                        }, 1500);
+                    }
+                }
+            });
+            
+            // Reset button
+            resetBtn.addEventListener('click', initGame);
+            
+            function initGame() {
+                shotCount = 0;
+                shotCountElement.textContent = shotCount;
+                message.textContent = "Take your shot!";
+                message.style.color = "#e53935";
+                gameOver = false;
+                
+                // Randomly determine which shot will have water (between 1 and 6)
+                waterShotIndex = Math.floor(Math.random() * 6) + 1;
+                
+                // Reset water tank
+                waterFill.style.height = "100%";
+                
+                // Clear any existing splash
+                splash.innerHTML = "";
+                splash.classList.remove('splash-animation');
+            }
+            
+            function showSplash() {
+                // Clear previous splash
+                splash.innerHTML = "";
+                
+                // Create water drops
+                for (let i = 0; i < 30; i++) {
+                    const drop = document.createElement('div');
+                    drop.className = 'water-drop';
+                    
+                    // Random size
+                    const size = Math.random() * 20 + 10;
+                    drop.style.width = `${size}px`;
+                    drop.style.height = `${size}px`;
+                    
+                    // Random position
+                    const startX = 240;
+                    const startY = 100;
+                    drop.style.left = `${startX}px`;
+                    drop.style.top = `${startY}px`;
+                    
+                    // Random movement
+                    const angle = (Math.random() * 60) - 30; // -30 to 30 degrees
+                    const distance = Math.random() * 100 + 50;
+                    const tx = Math.cos(angle * Math.PI/180) * distance;
+                    const ty = -Math.sin(angle * Math.PI/180) * distance;
+                    
+                    drop.style.setProperty('--tx', `${tx}px`);
+                    drop.style.setProperty('--ty', `${ty}px`);
+                    
+                    // Animation
+                    drop.style.animation = `waterSpray ${Math.random() * 0.5 + 0.5}s ease-out forwards`;
+                    drop.style.animationDelay = `${Math.random() * 0.3}s`;
+                    
+                    splash.appendChild(drop);
+                }
+                
+                // Show splash animation
+                splash.classList.add('splash-animation');
+            }
+        });
+    </script>
+</body>
+</html>
